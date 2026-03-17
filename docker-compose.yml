@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+  nexus-broker-1:
+    build: .
+    container_name: nexus-broker-1
+    command: ["--node-id", "1", "--port", "9400", "--admin-port", "8400", "--peers", "nexus-broker-2:9401,nexus-broker-3:9402"]
+    ports:
+      - "9400:9400"
+      - "8400:8400"
+    volumes:
+      - broker1-data:/app/data
+    networks:
+      - nexus-net
+    restart: unless-stopped
+
+  nexus-broker-2:
+    build: .
+    container_name: nexus-broker-2
+    command: ["--node-id", "2", "--port", "9401", "--admin-port", "8401", "--peers", "nexus-broker-1:9400,nexus-broker-3:9402"]
+    ports:
+      - "9401:9401"
+      - "8401:8401"
+    volumes:
+      - broker2-data:/app/data
+    networks:
+      - nexus-net
+    restart: unless-stopped
+
+  nexus-broker-3:
+    build: .
+    container_name: nexus-broker-3
+    command: ["--node-id", "3", "--port", "9402", "--admin-port", "8402", "--peers", "nexus-broker-1:9400,nexus-broker-2:9401"]
+    ports:
+      - "9402:9402"
+      - "8402:8402"
+    volumes:
+      - broker3-data:/app/data
+    networks:
+      - nexus-net
+    restart: unless-stopped
+
+  nexus-frontend:
+    build:
+      context: .
+      target: frontend-build
+    container_name: nexus-frontend
+    ports:
+      - "3000:3000"
+    networks:
+      - nexus-net
+    depends_on:
+      - nexus-broker-1
+
+volumes:
+  broker1-data:
+  broker2-data:
+  broker3-data:
+
+networks:
+  nexus-net:
+    driver: bridge
